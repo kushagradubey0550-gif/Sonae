@@ -22,7 +22,7 @@ const historyRoutes = require('./src/routes/histroyRoute');
 const getHistoryRoutes = require('./src/routes/getHistoryRoute');
 const getHistoryByDateRoutes = require('./src/routes/getHistorybydate');
 const listenCountRoute = require('./src/routes/listenCountRoute');
-
+const musicRoutes = require('./src/routes/musicRoutes');
 
 connectDB();
 
@@ -46,7 +46,7 @@ app.use('/api', historyRoutes);
 app.use('/api/history', getHistoryRoutes);
 app.use('/api/history', getHistoryByDateRoutes);
 app.use('/api', listenCountRoute);
-
+app.use('/api/music', musicRoutes);
 
 
 app.get('/', (req, res) => {
@@ -59,7 +59,7 @@ app.get('/api/test', authMiddleware, (req, res) => {
 
 
 
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
   console.log(`Server is running on port ${PORT}`);
 });

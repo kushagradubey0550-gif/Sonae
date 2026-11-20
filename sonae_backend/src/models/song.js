@@ -10,10 +10,18 @@ const songSchema = new mongoose.Schema({
     type: String,
     required: true,
   },
-  artist: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'Artist',
-    required: true
+  artists: {
+    type: [{
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Artist'
+    }],
+    required: true,
+    validate: {
+      validator: function (artists) {
+        return Array.isArray(artists) && artists.length > 0;
+      },
+      message: 'A song must have at least one artist'
+    }
   },
   album: {
     type: mongoose.Schema.Types.ObjectId,
