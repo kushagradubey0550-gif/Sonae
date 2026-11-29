@@ -8,7 +8,6 @@ const authMiddleware = require('./src/middleware/authMiddleware');
 const playlistRoutes = require('./src/routes/playlistRoutes');
 const getPlaylistRoutes = require('./src/routes/getplaylistRoutes');
 const addSongRoutes = require('./src/routes/addsongRoutes');
-const artistRoutes = require('./src/routes/artistRoutes');
 const addSongToPlaylistRoutes = require('./src/routes/addSongToPlaylistRoute');
 const songRoutes = require('./src/routes/songRoutes'); //temp
 const getSinglePlaylistRoutes = require('./src/routes/getSinglePlaylistRoute');
@@ -33,7 +32,6 @@ app.use('/api/auth', authRoutes);
 app.use('/api/playlists', playlistRoutes);
 app.use('/api/playlists',  getPlaylistRoutes);
 app.use('/api/addsong', addSongRoutes);
-app.use('/api/artists', artistRoutes);
 app.use('/api/playlists', addSongToPlaylistRoutes);
 app.use('/api/songs', songRoutes); //temp
 app.use('/api/playlists', getSinglePlaylistRoutes);

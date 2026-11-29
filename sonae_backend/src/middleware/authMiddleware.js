@@ -2,7 +2,7 @@ const jwt = require('jsonwebtoken');
 
 const authMiddleware = function(req,res,next){
   const authHeader = req.headers.authorization;
-  console.log("Authorization:", req.headers.authorization);
+  
   if(!authHeader || !authHeader.startsWith("Bearer ")){
     return res.status(401).json({message:"Unauthorized"});
   }
@@ -16,9 +16,9 @@ const authMiddleware = function(req,res,next){
     
     next();
   }catch(error){
-    console.error("Invalid Token",error);
+    console.error("Invalid Token", error.message);
     res.status(401).json({message:"Invalid Token"});
   }
 }
-console.log("Token verified");
+
 module.exports = authMiddleware;

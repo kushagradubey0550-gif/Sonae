@@ -1,4 +1,4 @@
-const User = require('../models/User');
+const User = require('../models/user');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 
@@ -42,7 +42,7 @@ const loginHandler = async function(req,res){
     if(!ismatch){
       return res.status(400).json({ message: 'Invalid email or password' });
     }else{
-      const token = jwt.sign({ id:user._id}, process.env.JWT_SECRET);
+      const token = jwt.sign({ id:user._id}, process.env.JWT_SECRET, { expiresIn: '30d' });
       res.status(200).json({
         message: 'Login successful',
         token,
@@ -50,7 +50,7 @@ const loginHandler = async function(req,res){
       });
     }
   }catch(error){
-    console.error("Invalid Credential",error);
+    console.error("Invalid Credential", error.message);
     res.status(500).json({message:"Invalid Credential"});
   }
 }

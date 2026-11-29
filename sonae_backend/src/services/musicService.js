@@ -1,4 +1,4 @@
-const MUSIC_API_BASE_URL = 'http://localhost:3000';
+const MUSIC_API_BASE_URL = process.env.MUSIC_API_BASE_URL || 'http://127.0.0.1:3000';
 
 const searchSongs = async (query, page = 1, limit = 10) => {
   try {
