@@ -5,8 +5,7 @@ const jwt = require('jsonwebtoken');
 
 const registerHandler = async function(req, res) {
   try{
-    // Handle user registration logic here
-    console.log(req.body);
+    
     const { name, email, password } = req.body;
     //check if user already exists
     let existingUser = await User.findOne({ email});
