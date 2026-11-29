@@ -1,0 +1,6 @@
+# Separate project with its own git repo - run it alongside SONAE, don't commit it here
+jiosaavn-api/
+
+# Dependencies and secrets (safety net for every folder)
+node_modules/
+.env
