@@ -1,5 +1,6 @@
 const History = require('../models/history');
 const getOrCreateSong = require('./songService');
+const searchSongs = require('./musicService');
 const { searchPlaylists, getPlaylist, getSongSuggestions } = require('./jiosaavnClient');
 
 // ---------------------------------------------------------------------------
@@ -136,6 +137,42 @@ const getPlaylistDetail = (playlistId) =>
 const MIX_SEEDS = 3;
 const MIX_SIZE = 25;
 
+// Take one song from each list in turn, so the mix alternates between
+// sources instead of 15 songs in a row from one.
+const interleave = (lists) => {
+  const result = [];
+  const longest = Math.max(0, ...lists.map((list) => list.length));
+  for (let i = 0; i < longest; i += 1) {
+    for (const list of lists) {
+      if (list[i]) result.push(list[i]);
+    }
+  }
+  return result;
+};
+
+const fulfilledValues = (results) =>
+  results.filter((r) => r.status === 'fulfilled').map((r) => r.value);
+
+const getTrendingSongs = async (limit) => {
+  const [topTrending] = await searchPlaylists(TRENDING_QUERY, 1);
+  if (!topTrending) return [];
+  const { songs } = await getPlaylist(topTrending.externalId, limit);
+  return songs;
+};
+
+// More songs by an artist, via normal song search. Works everywhere,
+// unlike JioSaavn's radio-based suggestions which fail from some servers.
+// Only songs actually credited to that artist – a plain search for a short
+// name like "DA FUTURE" also returns unrelated songs containing those words.
+const getArtistSongs = async (artistName, page) => {
+  const { results } = await searchSongs(artistName, page, 20);
+  const name = artistName.toLowerCase();
+  return results.filter((song) =>
+    song.artists.some((artist) => artist.name.toLowerCase() === name)
+  );
+};
+const MIX_ARTISTS = 5;
+
 const getDailyMix = (userId) => {
   const today = new Date().toISOString().slice(0, 10);
 
@@ -143,39 +180,60 @@ const getDailyMix = (userId) => {
     const recent = await History.find({ user: userId })
       .sort({ timestamp: -1 })
       .limit(30)
-      .populate('song', 'externalId');
+      .populate({
+        path: 'song',
+        select: 'externalId artists',
+        populate: { path: 'artists', select: 'name' }
+      });
 
+    // Distinct recent songs and distinct recent artists, newest first.
     const recentExternalIds = [];
+    const recentArtists = [];
     for (const entry of recent) {
       const externalId = entry.song?.externalId;
       if (externalId && !recentExternalIds.includes(externalId)) recentExternalIds.push(externalId);
+      for (const artist of entry.song?.artists ?? []) {
+        if (artist?.name && !recentArtists.includes(artist.name)) recentArtists.push(artist.name);
+      }
     }
 
     const seeds = recentExternalIds.slice(0, MIX_SEEDS);
 
     // New user with no history: start them off with the top trending playlist.
     if (seeds.length === 0) {
-      const [topTrending] = await searchPlaylists(TRENDING_QUERY, 1);
-      if (!topTrending) return { personalised: false, songs: [] };
-      const { songs } = await getPlaylist(topTrending.externalId, MIX_SIZE);
-      return { personalised: false, songs: await cacheSongs(songs, MIX_SIZE) };
+      return { personalised: false, songs: await cacheSongs(await getTrendingSongs(MIX_SIZE), MIX_SIZE) };
     }
 
-    const suggestionLists = await Promise.allSettled(seeds.map((id) => getSongSuggestions(id, 15)));
-    const lists = suggestionLists.filter((r) => r.status === 'fulfilled').map((r) => r.value);
-
-    // Interleave so the mix alternates between seeds instead of 15 in a row from one.
     const recentSet = new Set(recentExternalIds);
-    const interleaved = [];
-    const longest = Math.max(0, ...lists.map((list) => list.length));
-    for (let i = 0; i < longest; i += 1) {
-      for (const list of lists) {
-        const song = list[i];
-        if (song && !recentSet.has(song.externalId)) interleaved.push(song);
-      }
+    const isNew = (song) => !recentSet.has(song.externalId);
+
+    // 1. JioSaavn "similar songs" for the latest songs (best match when available).
+    const suggested = interleave(
+      fulfilledValues(await Promise.allSettled(seeds.map((id) => getSongSuggestions(id, 15))))
+    ).filter(isNew);
+
+    let candidates = suggested;
+
+    // 2. Not enough? Add more songs by the artists the user has been playing.
+    //    The search page changes by day so the mix doesn't repeat every day.
+    if (candidates.length < MIX_SIZE) {
+      const page = (Math.floor(Date.now() / 86400000) % 3) + 1;
+      const artistSongs = interleave(
+        fulfilledValues(
+          await Promise.allSettled(recentArtists.slice(0, MIX_ARTISTS).map((name) => getArtistSongs(name, page)))
+        )
+      ).filter(isNew);
+      candidates = candidates.concat(artistSongs);
     }
 
-    return { personalised: true, songs: await cacheSongs(interleaved, MIX_SIZE) };
+    // 3. Trending songs at the end as filler. Candidates still contain duplicates
+    //    (same song from two artist searches), so we can't tell yet whether we
+    //    have enough – cacheSongs keeps the first MIX_SIZE unique songs, so the
+    //    user's own artists always come first and trending only fills the gap.
+    const trending = await getTrendingSongs(MIX_SIZE).catch(() => []);
+    candidates = candidates.concat(trending.filter(isNew));
+
+    return { personalised: true, songs: await cacheSongs(candidates, MIX_SIZE) };
   });
 };
 
