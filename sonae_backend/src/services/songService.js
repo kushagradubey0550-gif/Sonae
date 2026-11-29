@@ -10,8 +10,11 @@ const getOrCreateSong = async (songData) => {
       title,
       artists,
       album,
-      duration
+      duration,
+      image
     } = songData;
+
+    const artworkUrl = Array.isArray(image) && image.length > 0 ? image[image.length - 1]?.url ?? null : null;
 
     if (!externalId || !title) {
       throw new Error('Song externalId and title are required');
@@ -30,6 +33,10 @@ const getOrCreateSong = async (songData) => {
     .populate({path : 'album',select: 'externalId title'});
 
     if (song) {
+      if(!song.artworkUrl && artworkUrl){
+        song.artworkUrl = artworkUrl;
+        await song.save();
+      }
       return song;
     }
 
@@ -57,6 +64,7 @@ const getOrCreateSong = async (songData) => {
       title,
       artists: artistIds,
       album: albumDoc?._id ?? null,
+      artworkUrl,
       duration
     });
 

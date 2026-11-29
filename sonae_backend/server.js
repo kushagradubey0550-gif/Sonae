@@ -1,4 +1,5 @@
 const express = require('express');
+const cors = require('cors');
 const app = express();
 const authRoutes = require('./src/routes/authRoutes');
 require('dotenv').config();
@@ -26,6 +27,7 @@ const musicRoutes = require('./src/routes/musicRoutes');
 
 connectDB();
 
+app.use(cors());
 app.use(express.json());
 app.use('/api/auth', authRoutes);
 app.use('/api/playlists', playlistRoutes);

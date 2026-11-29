@@ -14,7 +14,6 @@ const searchSongsController = async (req, res) => {
       });
     }
 
-    const songs = await musicCatalogService(query.trim(), page, limit);
 
     if (!Number.isInteger(page) || page < 1) {
       return res.status(400).json({

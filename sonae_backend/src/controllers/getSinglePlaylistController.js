@@ -4,7 +4,13 @@ const playlistModel = require('../models/playlist');
 const getSinglePlaylistHandler = async (req, res) => {
   const { playlistId } = req.params;
   try {
-    const playlist = await playlistModel.findById(playlistId).populate('songs');
+    const playlist = await playlistModel.findById(playlistId).populate({
+      path: 'songs',
+      populate: [
+        { path: 'artists', select: 'name externalId' },
+        { path: 'album', select: 'title externalId' }
+      ]
+    });
     if (!playlist) {
       return res.status(404).json({ message: 'Playlist not found' });
     }

@@ -43,7 +43,11 @@ const loginHandler = async function(req,res){
       return res.status(400).json({ message: 'Invalid email or password' });
     }else{
       const token = jwt.sign({ id:user._id}, process.env.JWT_SECRET);
-      res.status(200).json({ message: 'Login successful', token });
+      res.status(200).json({
+        message: 'Login successful',
+        token,
+        user: { name: user.name, email: user.email }
+      });
     }
   }catch(error){
     console.error("Invalid Credential",error);
@@ -51,6 +55,20 @@ const loginHandler = async function(req,res){
   }
 }
 
+// GET /api/auth/me – returns the signed-in user's name and email.
+const meHandler = async function(req, res){
+  try {
+    const user = await User.findById(req.user.id).select('name email');
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+    res.status(200).json({ user: { name: user.name, email: user.email } });
+  } catch (error) {
+    console.error('Error fetching current user:', error);
+    res.status(500).json({ message: 'Internal server error' });
+  }
+}
 
 
-module.exports = { registerHandler, loginHandler };
+
+module.exports = { registerHandler, loginHandler, meHandler };

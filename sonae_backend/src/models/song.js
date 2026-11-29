@@ -30,6 +30,10 @@ const songSchema = new mongoose.Schema({
   duration: {
     type: Number,
     required: true
+  },
+  artworkUrl: {
+    type: String,
+    default: null
   }
 },{ timestamps: true });
 
