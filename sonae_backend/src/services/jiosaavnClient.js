@@ -3,23 +3,9 @@
 
 // 127.0.0.1 instead of localhost so we always hit the IPv4 jiosaavn-api,
 // even if another app is listening on port 3000 over IPv6.
-const MUSIC_API_BASE_URL = process.env.MUSIC_API_BASE_URL || 'http://127.0.0.1:3000';
+const decodeHtml = require('../utils/decodeHtml');
 
-// JioSaavn sends names like "Lofi &amp;amp; Chill" – decode until nothing changes.
-const decodeHtml = (value) => {
-  let text = String(value ?? '');
-  for (let i = 0; i < 3; i += 1) {
-    const next = text
-      .replace(/&amp;/g, '&')
-      .replace(/&quot;/g, '"')
-      .replace(/&#0?39;/g, "'")
-      .replace(/&lt;/g, '<')
-      .replace(/&gt;/g, '>');
-    if (next === text) break;
-    text = next;
-  }
-  return text.trim();
-};
+const MUSIC_API_BASE_URL = process.env.MUSIC_API_BASE_URL || 'http://127.0.0.1:3000';
 
 const largestImage = (images) =>
   Array.isArray(images) && images.length > 0 ? images[images.length - 1]?.url ?? null : null;
@@ -46,11 +32,11 @@ const fetchMusicApi = async (path, params = {}) => {
 // Same shape musicService.js produces, so songService.getOrCreateSong can save it.
 const mapSong = (song) => ({
   externalId: song.id,
-  title: song.name,
+  title: decodeHtml(song.name),
   artists: (song.artists?.primary ?? [])
-    .map((artist) => ({ externalId: artist.id, name: artist.name }))
+    .map((artist) => ({ externalId: artist.id, name: decodeHtml(artist.name) }))
     .filter((artist) => artist.externalId && artist.name),
-  album: song.album ? { externalId: song.album.id, title: song.album.name } : null,
+  album: song.album ? { externalId: song.album.id, title: decodeHtml(song.album.name) } : null,
   releaseDate: song.releaseDate ?? null,
   duration: song.duration ?? null,
   image: song.image ?? []

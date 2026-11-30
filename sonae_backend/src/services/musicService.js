@@ -1,3 +1,5 @@
+const decodeHtml = require('../utils/decodeHtml');
+
 const MUSIC_API_BASE_URL = process.env.MUSIC_API_BASE_URL || 'http://127.0.0.1:3000';
 
 const searchSongs = async (query, page = 1, limit = 10) => {
@@ -21,17 +23,17 @@ const searchSongs = async (query, page = 1, limit = 10) => {
 
     const songs = result.data.results.map((song) => ({
       externalId: song.id,
-      title: song.name,
+      title: decodeHtml(song.name),
       artists: (song.artists?.primary ?? [])
         .map((artist) => ({
           externalId: artist.id,
-          name: artist.name
+          name: decodeHtml(artist.name)
         }))
         .filter((artist) => artist.externalId && artist.name),
       album: song.album
       ? {
           externalId: song.album.id,
-          title: song.album.name
+          title: decodeHtml(song.album.name)
         } : null,
       releaseDate: song.releaseDate ?? null,
       duration: song.duration ?? null,
